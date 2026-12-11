@@ -1,0 +1,17 @@
+{
+  "name": "حديث الروح — مجمع الحلقات",
+  "short_name": "حديث الروح",
+  "description": "مجمع حلقات برنامج حديث الروح — القناة الأولى المصرية. إعداد الراجي عفو ربه محمود مبارك سيد 01027775348",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#04101a",
+  "theme_color": "#071620",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

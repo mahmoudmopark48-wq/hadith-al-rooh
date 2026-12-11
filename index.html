@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حديث الروح | إعداد الراجي عفو ربه محمود مبارك سيد</title>
+<meta name="description" content="مجمع حلقات برنامج حديث الروح — القناة الأولى المصرية، إعداد الراجي عفو ربه محمود مبارك سيد 01027775348">
+<meta name="theme-color" content="#071620">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="حديث الروح">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===================== الموشن جرافيك الافتتاحي ===================== -->
+<div id="intro" class="intro" aria-hidden="true">
+  <canvas id="fx"></canvas>
+  <div class="intro-beam"></div>
+  <div class="intro-inner">
+    <svg class="intro-star" viewBox="0 0 100 100" aria-hidden="true">
+      <g class="spin-a">
+        <rect x="26" y="26" width="48" height="48" rx="4"/>
+        <rect x="26" y="26" width="48" height="48" rx="4" transform="rotate(45 50 50)"/>
+      </g>
+      <g class="spin-b"><circle cx="50" cy="50" r="9"/></g>
+      <g class="spark"><circle cx="50" cy="6" r="2.4"/><circle cx="94" cy="50" r="2.4"/><circle cx="50" cy="94" r="2.4"/><circle cx="6" cy="50" r="2.4"/></g>
+    </svg>
+    <div class="intro-kicker">القناة الأولى المصرية · تسجيلات ماسبيرو</div>
+    <h1 class="intro-title"><span>حَدِيث</span> <span>الرُّوح</span></h1>
+    <div class="intro-rule"><i></i></div>
+    <p class="intro-sub">مجمع حلقات البرنامج · نخبة من علماء الأزهر الشريف · ٥ دقائق</p>
+    <div class="intro-bar"><i></i></div>
+  </div>
+  <button id="skipIntro" class="skip" type="button">تخطي ⟩</button>
+  <div class="intro-credit">إعداد الراجي عفو ربه محمود مبارك سيد · 01027775348</div>
+</div>
+
+<!-- ============================ الهيدر ============================ -->
+<header class="hdr">
+  <div class="hdr-inner">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 100 100" aria-hidden="true">
+        <g class="spin-a">
+          <rect x="26" y="26" width="48" height="48" rx="4"/>
+          <rect x="26" y="26" width="48" height="48" rx="4" transform="rotate(45 50 50)"/>
+        </g>
+        <circle cx="50" cy="50" r="8"/>
+      </svg>
+      <div class="brand-txt">
+        <h1>حديث الروح</h1>
+        <div class="tag">مجمع الحلقات · صوت فقط</div>
+      </div>
+    </div>
+    <div class="credit">
+      <span class="lbl">إعداد</span>
+      الراجي عفو ربه محمود مبارك سيد
+      <a class="tel" href="tel:01027775348">01027775348</a>
+    </div>
+  </div>
+</header>
+
+<!-- ============================ المحتوى ============================ -->
+<main>
+  <section class="hero">
+    <div class="hero-txt">
+      <h2>كل حلقات «حديث الروح» في مكان واحد</h2>
+      <p>البرنامج الديني الذي كان يُعرض قبل نشرة التاسعة بخمس دقائق على القناة الأولى — مع أبرز علماء الأزهر الشريف.</p>
+    </div>
+    <button id="playAll" class="cta" type="button">▶ تشغيل متتابع</button>
+  </section>
+
+  <section class="toolbar">
+    <div class="chips" id="chips">
+      <button class="chip active" data-key="all">الكل</button>
+      <button class="chip" data-key="tantawy">محمد سيد طنطاوي</button>
+      <button class="chip" data-key="hashem">أحمد عمر هاشم</button>
+      <button class="chip" data-key="others">علماء الأزهر</button>
+    </div>
+    <div class="search">
+      <input id="q" type="search" placeholder="ابحث عن حلقة أو اسم عالِم…" autocomplete="off">
+      <span class="cnt" id="cnt"></span>
+    </div>
+  </section>
+
+  <section class="grid" id="grid"></section>
+
+  <section class="note">
+    <h3>📎 أضف ملفات الصوت</h3>
+    <p>
+      ضع ملفات MP3 داخل مجلد <code>audio</code> باسم الحلقة (مثل <code>ep001.mp3</code> … <code>ep691.mp3</code>)
+      أو اضغط زر المشبك في أي بطاقة لارفاق الملف من جهازك (يُحفظ محلياً على جهازك).
+      حلقات بدون ملف صوتي تفتح على التسجيل الأصلي.
+    </p>
+  </section>
+</main>
+
+<!-- ============================ الفوتر ============================ -->
+<footer class="ftr">
+  <div class="ftr-star" aria-hidden="true">✦</div>
+  <div class="ftr-credit">إعداد الراجي عفو ربه محمود مبارك سيد</div>
+  <a class="ftr-tel" href="tel:01027775348">01027775348</a>
+  <div class="ftr-meta">برنامج حديث الروح · القناة الأولى المصرية · تسجيلات ماسبيرو</div>
+</footer>
+
+<!-- ============================ المشغّل ============================ -->
+<div class="player" id="player" hidden>
+  <div class="pl-progress" id="plProgress" title="اسحب للتنقل">
+    <div class="pl-track"><i id="plFill"></i></div>
+  </div>
+  <div class="pl-main">
+    <div class="pl-eq" id="plEq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="pl-info">
+      <div class="pl-title" id="plTitle">—</div>
+      <div class="pl-sub" id="plSub">—</div>
+    </div>
+    <div class="pl-ctrls">
+      <button id="btnPrev" type="button" title="السابق">⏮</button>
+      <button id="btnPlay" class="big" type="button" title="تشغيل / إيقاف">▶</button>
+      <button id="btnNext" type="button" title="التالي">⏭</button>
+    </div>
+    <div class="pl-time"><span id="tCur">0:00</span><span class="sep">/</span><span id="tDur">5:00</span></div>
+    <button id="btnSpeed" class="speed" type="button" title="سرعة التشغيل">1×</button>
+    <a id="plSrc" class="pl-src" href="#" target="_blank" rel="noopener" title="التسجيل الأصلي">المصدر</a>
+    <button id="btnClose" class="cls" type="button" title="إغلاق">✕</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<audio id="au" preload="metadata"></audio>
+<input type="file" id="filePick" accept="audio/*" hidden>
+
+<script src="episodes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
