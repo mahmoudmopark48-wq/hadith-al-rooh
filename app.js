@@ -11,7 +11,7 @@
   const PL = window.HR.program;
 
   /* ================= state ================= */
-  const state = { key: "all", q: "", list: EP.slice(), current: null, speedIdx: 0, mode: "audio" };
+  const state = { key: "all", q: "", list: EP.slice(), current: null, speedIdx: 0, mode: "audio", remote: false };
   const SPEEDS = [1, 1.25, 1.5, 0.75];
   const PAGE = 30;          /* عدد البطاقات في كل دفعة */
   let shown = PAGE;         /* البطاقات المعروضة حالياً */
@@ -265,10 +265,63 @@
     });
   }
 
+  /* ================= مصادر الصوت الخارجي (بدون إعلانات) ================= */
+  /* خوادم Invidious العامة — تعيد رابط الصوت المباشر للفيديو نفسه */
+  const AUDIO_API = [
+    "https://yt.chocolatemoo53.com",
+    "https://invidious.tiekoetter.com",
+    "https://inv.nadeko.net"
+  ];
+  const remoteCache = new Map(); /* id → { url, ts } */
+
+  async function resolveRemoteAudio(vid) {
+    const hit = remoteCache.get(vid);
+    if (hit && Date.now() - hit.ts < 4 * 3600 * 1000) return hit.url; /* الروابط تنتهي بعد ساعات */
+    for (const base of AUDIO_API) {
+      try {
+        const r = await fetch(base + "/api/v1/videos/" + vid + "?fields=adaptiveFormats", {
+          headers: { Accept: "application/json" }
+        });
+        if (!r.ok) continue;
+        const j = await r.json();
+        const audios = (j.adaptiveFormats || []).filter((f) => String(f.type || "").startsWith("audio/"));
+        if (!audios.length) continue;
+        /* الأفضل: AAC/mp4 ثم أعلى bitrate */
+        const score = (f) => (String(f.type).includes("mp4") ? 2000000 : 1000000) + (Number(f.bitrate) || 0);
+        audios.sort((a, b) => score(b) - score(a));
+        if (audios[0].url) {
+          remoteCache.set(vid, { url: audios[0].url, ts: Date.now() });
+          return audios[0].url;
+        }
+      } catch (e) { /* خادم معطّل — جرّب التالي */ }
+    }
+    return null;
+  }
+
+  function ytFallback(ep) {
+    /* آخر حل: مشغّل يوتيوب المدمج (قد يحتوي إعلانات) */
+    state.mode = "yt";
+    state.current = ep;
+    au.pause(); au.removeAttribute("src"); au.load();
+    player.hidden = false;
+    player.classList.add("on");
+    $("#plTitle").textContent = "EP " + String(ep.no).padStart(3, "0") + " · " + ep.title;
+    $("#plSub").textContent = ep.scholar || "علماء الأزهر";
+    $("#plSrc").href = ep.yt ? "https://www.youtube.com/watch?v=" + ep.yt : PL.playlist;
+    $("#btnPlay").textContent = "⏸";
+    $("#tCur").textContent = "0:00";
+    $("#tDur").textContent = ep.dur || "—";
+    $("#plFill").style.width = "0%";
+    markPlaying();
+    ytPlay(ep.yt).then((ok) => {
+      if (ok) ytTick();
+      else toast("تعذّر تحميل التسجيل. تحقّق من الاتصال بالإنترنت.");
+    });
+  }
+
   async function play(id) {
     const ep = EP.find((e) => e.id === id);
     if (!ep) return;
-    const src = await resolveSrc(ep);
     const ytUrl = ep.yt ? "https://www.youtube.com/watch?v=" + ep.yt : PL.playlist;
 
     function showPlayer() {
@@ -281,8 +334,10 @@
     }
 
     /* 1) يوجد ملف صوتي محلي → تشغيله مباشرة */
+    const src = await resolveSrc(ep);
     if (src) {
       state.mode = "audio";
+      state.remote = false;
       ytStop();
       state.current = ep;
       au.src = src.url;
@@ -294,36 +349,43 @@
       return;
     }
 
-    /* 2) لا يوجد ملف محلي → تشغيل التسجيل الأصلي داخل التطبيق */
+    /* 2) لا يوجد ملف محلي → صوت مباشر من التسجيل (بدون إعلانات) */
+    if (ep.yt) {
+      const remote = await resolveRemoteAudio(ep.yt);
+      if (remote) {
+        state.mode = "audio";
+        state.remote = true;
+        ytStop();
+        state.current = ep;
+        au.removeAttribute("src");
+        au.src = remote;
+        au.playbackRate = SPEEDS[state.speedIdx];
+        showPlayer();
+        $("#tDur").textContent = ep.dur;
+        $("#plFill").style.width = "0%";
+        $("#tCur").textContent = "0:00";
+        try {
+          await au.play();
+          $("#btnPlay").textContent = "⏸";
+          toast("يتم تشغيل <b>التسجيل الأصلي كصوت</b> — بدون إعلانات ✓");
+          return;
+        } catch (e) {
+          /* التشغيل التلقائي ممنوع — يكفي ضغط ▶ */
+          $("#btnPlay").textContent = "▶";
+          player.classList.remove("on");
+          toast("اضغط زر <b>▶</b> لبدء الصوت.");
+          return;
+        }
+      }
+    }
+
+    /* 3) لا يوجد صوت مباشر → مشغّل يوتيوب (قد يظهر إعلان) */
     if (!ep.yt) {
       toast("لم يُضف ملف صوتي للحلقة <b>«" + ep.title + "»</b> بعد.<br>ارفق الملف من جهازك 📎.<a href='" + ytUrl + "' target='_blank' rel='noopener'>فتح المصدر ⟩</a>");
       return;
     }
-    state.mode = "yt";
-    state.current = ep;
-    au.pause(); au.removeAttribute("src"); au.load();
-    showPlayer();
-    $("#btnPlay").textContent = "⏸";
-    $("#tCur").textContent = "0:00";
-    $("#tDur").textContent = ep.dur || "—";
-    $("#plFill").style.width = "0%";
-    const started = await ytPlay(ep.yt);
-    if (!started) {
-      toast("تعذّر تحميل مشغّل يوتيوب (تحقق من الاتصال بالإنترنت).<a href='" + ytUrl + "' target='_blank' rel='noopener'>افتح التسجيل الأصلي ⟩</a>");
-      return;
-    }
-    ytTick();
-    toast("جارٍ تشغيل <b>التسجيل الأصلي</b> للحلقة من يوتيوب ✓ (أرفق ملفاً صوتياً 📎 لتشغيلها بدون إنترنت)");
-    /* بعض المتصفحات تمنع التشغيل التلقائي — نذكّر المستخدم بزر التشغيل */
-    setTimeout(() => {
-      if (state.mode !== "yt" || state.current !== ep || !ytPlayer || !ytPlayer.getPlayerState) return;
-      const S = window.YT && window.YT.PlayerState;
-      if (ytPlayer.getPlayerState() !== (S ? S.PLAYING : 1)) {
-        $("#btnPlay").textContent = "▶";
-        player.classList.remove("on");
-        toast("اضغط زر <b>▶</b> لبدء الصوت — منع المتصفح التشغيل التلقائي.");
-      }
-    }, 2500);
+    ytFallback(ep);
+    toast("جارٍ تشغيل <b>التسجيل الأصلي</b> للحلقة (قد يسبق الإعلان الصوتي).");
   }
 
   function step(dir) {
@@ -398,6 +460,13 @@
   au.addEventListener("error", () => {
     if (state.mode !== "audio" || !state.current || !au.getAttribute("src")) return;
     const ep = state.current;
+    /* فشل الصوت المباشر (رابط منتهي أو محجوب) → نجرب مشغّل يوتيوب */
+    if (state.remote && ep.yt) {
+      state.remote = false;
+      toast("تعذّر جلب الصوت المباشر — سيتم التشغيل عبر يوتيوب.");
+      ytFallback(ep);
+      return;
+    }
     const yt = ep.yt ? "https://www.youtube.com/watch?v=" + ep.yt : PL.playlist;
     toast("تعذّر تشغيل الملف الصوتي للحلقة <b>«" + ep.title + "»</b>.<a href='" + yt + "' target='_blank' rel='noopener'>افتح التسجيل الأصلي ⟩</a>");
   });
