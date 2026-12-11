@@ -1,5 +1,5 @@
 /* حديث الروح — Service Worker : يعمل البرنامج بدون إنترنت */
-const CACHE = "hadith-al-rooh-v3";
+const CACHE = "hadith-al-rooh-v4";
 const CORE = [
   "./",
   "./index.html",

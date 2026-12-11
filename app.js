@@ -314,6 +314,16 @@
     }
     ytTick();
     toast("جارٍ تشغيل <b>التسجيل الأصلي</b> للحلقة من يوتيوب ✓ (أرفق ملفاً صوتياً 📎 لتشغيلها بدون إنترنت)");
+    /* بعض المتصفحات تمنع التشغيل التلقائي — نذكّر المستخدم بزر التشغيل */
+    setTimeout(() => {
+      if (state.mode !== "yt" || state.current !== ep || !ytPlayer || !ytPlayer.getPlayerState) return;
+      const S = window.YT && window.YT.PlayerState;
+      if (ytPlayer.getPlayerState() !== (S ? S.PLAYING : 1)) {
+        $("#btnPlay").textContent = "▶";
+        player.classList.remove("on");
+        toast("اضغط زر <b>▶</b> لبدء الصوت — منع المتصفح التشغيل التلقائي.");
+      }
+    }, 2500);
   }
 
   function step(dir) {
