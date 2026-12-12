@@ -1,5 +1,5 @@
 /* حديث الروح — Service Worker : يعمل البرنامج بدون إنترنت */
-const CACHE = "hadith-al-rooh-v8";
+const CACHE = "hadith-al-rooh-v9";
 const CORE = [
   "./",
   "./index.html",
@@ -28,6 +28,7 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
+  if (e.request.cache === "no-store") return; /* طلبات فحص التحديث — للشبكة مباشرة */
   let same = false;
   try { same = new URL(e.request.url).origin === location.origin; } catch (err) { return; }
   e.respondWith(

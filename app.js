@@ -652,6 +652,27 @@
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
 
+  /* ================= تحديث النسخة (لا تعلّق نسخة قديمة) =================
+     يقارن النسخة العاملة بأحدث نسخة على الخادم ويعرض زر التحديث */
+  const APP_VER = 9; /* يطابق CACHE في sw.js */
+  function checkUpdate() {
+    fetch("./sw.js", { cache: "no-store" })
+      .then((r) => r.text())
+      .then((t) => {
+        const m = /hadith-al-rooh-v(\d+)/.exec(t);
+        if (m && Number(m[1]) > APP_VER && !sessionStorage.getItem("updShown")) {
+          sessionStorage.setItem("updShown", "1");
+          toast("🔄 <b>يتوفر تحديث جديد للتطبيق</b><br>إغلاق كل تبويبات الموقع ثم فتحه من جديد يطبّقه — أو <a href='#' id='reloadApp'>اضغط هنا للتحديث ⟳</a>");
+        }
+      })
+      .catch(() => {});
+  }
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.id === "reloadApp") { e.preventDefault(); location.reload(); }
+  });
+  setTimeout(checkUpdate, 4000);
+  setInterval(checkUpdate, 5 * 60 * 1000);
+
   /* ================= بدء التشغيل ================= */
   sizeFx(); drawFx();
   window.addEventListener("resize", () => { if ($("#intro")) sizeFx(); });
