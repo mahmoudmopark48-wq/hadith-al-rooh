@@ -1,5 +1,5 @@
 /* حديث الروح — Service Worker : يعمل البرنامج بدون إنترنت */
-const CACHE = "hadith-al-rooh-v9";
+const CACHE = "hadith-al-rooh-v10";
 const CORE = [
   "./",
   "./index.html",
@@ -13,7 +13,8 @@ const CORE = [
 self.addEventListener("install", (e) => {
   e.waitUntil(
     caches.open(CACHE)
-      .then((c) => c.addAll(CORE))
+      /* no-cache: نتحقق من أحدث نسخة عند كل تحديث حتى لا تُخزَّن ملفات قديمة */
+      .then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: "no-cache" }))))
       .then(() => self.skipWaiting())
   );
 });

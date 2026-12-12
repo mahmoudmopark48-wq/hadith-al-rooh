@@ -586,7 +586,7 @@
   $("#q").addEventListener("input", (ev) => {
     state.q = ev.target.value;
     clearTimeout(qTimer);
-    qTimer = setTimeout(applyFilter, 180); /* تأخير بسيط لتحسين الأداء مع 691 حلقة */
+    qTimer = setTimeout(applyFilter, 180); /* تأخير بسيط لتحسين الأداء مع 687 حلقة */
   });
   $("#playAll").addEventListener("click", () => { if (state.list[0]) play(state.list[0].id); });
 
@@ -654,7 +654,7 @@
 
   /* ================= تحديث النسخة (لا تعلّق نسخة قديمة) =================
      يقارن النسخة العاملة بأحدث نسخة على الخادم ويعرض زر التحديث */
-  const APP_VER = 9; /* يطابق CACHE في sw.js */
+  const APP_VER = 10; /* يطابق CACHE في sw.js */
   function checkUpdate() {
     fetch("./sw.js", { cache: "no-store" })
       .then((r) => r.text())
