@@ -312,10 +312,13 @@
       const audios = (j.adaptiveFormats || []).filter((f) =>
         String(f.type || "").startsWith("audio/") && f.url);
       if (!audios.length) return null;
+      /* نستبعد الترجمات الصوتية التلقائية (dubbed-auto) — نريد الأصل العربي فقط */
+      const original = audios.filter((f) => !String(f.url).includes("dubbed-auto"));
+      if (!original.length) return null;
       /* الأفضل: AAC/mp4 ثم أعلى bitrate */
       const score = (f) => (String(f.type).includes("mp4") ? 2000000 : 1000000) + (Number(f.bitrate) || 0);
-      audios.sort((a, b) => score(b) - score(a));
-      return audios[0].url;
+      original.sort((a, b) => score(b) - score(a));
+      return original[0].url;
     } catch (e) { return null; }
   }
 
@@ -654,7 +657,7 @@
 
   /* ================= تحديث النسخة (لا تعلّق نسخة قديمة) =================
      يقارن النسخة العاملة بأحدث نسخة على الخادم ويعرض زر التحديث */
-  const APP_VER = 10; /* يطابق CACHE في sw.js */
+  const APP_VER = 11; /* يطابق CACHE في sw.js */
   function checkUpdate() {
     fetch("./sw.js", { cache: "no-store" })
       .then((r) => r.text())

@@ -1,5 +1,5 @@
 /* حديث الروح — Service Worker : يعمل البرنامج بدون إنترنت */
-const CACHE = "hadith-al-rooh-v10";
+const CACHE = "hadith-al-rooh-v11";
 const CORE = [
   "./",
   "./index.html",
@@ -35,7 +35,9 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(
     caches.match(e.request).then((hit) => {
       if (hit) return hit;
-      return fetch(e.request).then((resp) => {
+      /* same-origin: نتحقق من الخادم حتى لا يُخزَّن نسخة قديمة من كاش المتصفح */
+      const opts = same ? { cache: "no-cache" } : undefined;
+      return fetch(e.request, opts).then((resp) => {
         /* نخزّن ملفات الموقع فقط — روابط الصوت تنتهي سريعاً فلا تُخزَّن */
         if (same) {
           const copy = resp.clone();
