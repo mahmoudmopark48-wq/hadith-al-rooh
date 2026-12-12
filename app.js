@@ -269,33 +269,71 @@
   /* خوادم Invidious العامة — تعيد رابط الصوت المباشر للفيديو نفسه */
   const AUDIO_API = [
     "https://yt.chocolatemoo53.com",
+    "https://invidious.f5.si",
     "https://invidious.tiekoetter.com",
     "https://inv.nadeko.net"
   ];
   const remoteCache = new Map(); /* id → { url, ts } */
 
+  function to(ms) {
+    return (typeof AbortSignal !== "undefined" && AbortSignal.timeout) ? AbortSignal.timeout(ms) : undefined;
+  }
+
+  async function tryInstance(base, vid) {
+    try {
+      const r = await fetch(base + "/api/v1/videos/" + vid + "?fields=adaptiveFormats", {
+        headers: { Accept: "application/json" },
+        signal: to(7000)
+      });
+      if (!r.ok) return null;
+      const ct = r.headers.get("content-type") || "";
+      if (!ct.includes("json")) return null; /* قد يعيد خادم معطّل صفحة HTML */
+      const j = await r.json();
+      const audios = (j.adaptiveFormats || []).filter((f) =>
+        String(f.type || "").startsWith("audio/") && f.url);
+      if (!audios.length) return null;
+      /* الأفضل: AAC/mp4 ثم أعلى bitrate */
+      const score = (f) => (String(f.type).includes("mp4") ? 2000000 : 1000000) + (Number(f.bitrate) || 0);
+      audios.sort((a, b) => score(b) - score(a));
+      return audios[0].url;
+    } catch (e) { return null; }
+  }
+
+  /* تجربة مجموعة خوادم بالتوازي — نأخذ أول إجابة ناجحة */
+  async function firstWorking(bases, vid) {
+    const jobs = bases.map((b) => tryInstance(b, vid));
+    return new Promise((res) => {
+      let left = jobs.length, done = false;
+      if (!left) return res(null);
+      jobs.forEach((p) => Promise.resolve(p).then((u) => {
+        if (u && !done) { done = true; res(u); }
+        else if (--left === 0 && !done) res(null);
+      }));
+    });
+  }
+
+  /* اكتشاف خوادم Invidious الحالية تلقائياً إذا تعطّلت القائمة الثابتة */
+  async function discoverInstances() {
+    try {
+      const r = await fetch("https://api.invidious.io/instances.json?sort_by=health", { signal: to(6000) });
+      const list = await r.json();
+      return (list || [])
+        .filter((x) => x[1] && x[1].type === "https")
+        .map((x) => x[0]).slice(0, 8);
+    } catch (e) { return []; }
+  }
+
   async function resolveRemoteAudio(vid) {
     const hit = remoteCache.get(vid);
     if (hit && Date.now() - hit.ts < 4 * 3600 * 1000) return hit.url; /* الروابط تنتهي بعد ساعات */
-    for (const base of AUDIO_API) {
-      try {
-        const r = await fetch(base + "/api/v1/videos/" + vid + "?fields=adaptiveFormats", {
-          headers: { Accept: "application/json" }
-        });
-        if (!r.ok) continue;
-        const j = await r.json();
-        const audios = (j.adaptiveFormats || []).filter((f) => String(f.type || "").startsWith("audio/"));
-        if (!audios.length) continue;
-        /* الأفضل: AAC/mp4 ثم أعلى bitrate */
-        const score = (f) => (String(f.type).includes("mp4") ? 2000000 : 1000000) + (Number(f.bitrate) || 0);
-        audios.sort((a, b) => score(b) - score(a));
-        if (audios[0].url) {
-          remoteCache.set(vid, { url: audios[0].url, ts: Date.now() });
-          return audios[0].url;
-        }
-      } catch (e) { /* خادم معطّل — جرّب التالي */ }
+
+    let url = await firstWorking(AUDIO_API, vid);
+    if (!url) {
+      const extra = await discoverInstances();
+      if (extra.length) url = await firstWorking(extra, vid);
     }
-    return null;
+    if (url) remoteCache.set(vid, { url, ts: Date.now() });
+    return url;
   }
 
   function ytFallback(ep) {

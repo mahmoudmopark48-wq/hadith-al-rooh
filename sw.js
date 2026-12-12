@@ -1,5 +1,5 @@
 /* حديث الروح — Service Worker : يعمل البرنامج بدون إنترنت */
-const CACHE = "hadith-al-rooh-v5";
+const CACHE = "hadith-al-rooh-v6";
 const CORE = [
   "./",
   "./index.html",
@@ -28,14 +28,23 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
+  let same = false;
+  try { same = new URL(e.request.url).origin === location.origin; } catch (err) { return; }
   e.respondWith(
     caches.match(e.request).then((hit) => {
       if (hit) return hit;
       return fetch(e.request).then((resp) => {
-        const copy = resp.clone();
-        caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
+        /* نخزّن ملفات الموقع فقط — روابط الصوت تنتهي سريعاً فلا تُخزَّن */
+        if (same) {
+          const copy = resp.clone();
+          caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
+        }
         return resp;
-      }).catch(() => caches.match("./index.html"));
+      }).catch((err) => {
+        /* عند فشل الشبكة: صفحة التطبيق للتنقل فقط، وخطأ حقيقي لبقية الطلبات */
+        if (same) return caches.match("./index.html");
+        return Promise.reject(err);
+      });
     })
   );
 });
