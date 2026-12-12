@@ -283,7 +283,7 @@
     try {
       const r = await fetch(base + "/api/v1/videos/" + vid + "?fields=adaptiveFormats", {
         headers: { Accept: "application/json" },
-        signal: to(7000)
+        signal: to(6000)
       });
       if (!r.ok) return null;
       const ct = r.headers.get("content-type") || "";
@@ -315,7 +315,7 @@
   /* اكتشاف خوادم Invidious الحالية تلقائياً إذا تعطّلت القائمة الثابتة */
   async function discoverInstances() {
     try {
-      const r = await fetch("https://api.invidious.io/instances.json?sort_by=health", { signal: to(6000) });
+      const r = await fetch("https://api.invidious.io/instances.json?sort_by=health", { signal: to(5000) });
       const list = await r.json();
       return (list || [])
         .filter((x) => x[1] && x[1].type === "https")
@@ -371,6 +371,15 @@
       markPlaying();
     }
 
+    /* أظهر المشغّل فوراً مع حالة التحضير */
+    state.current = ep;
+    showPlayer();
+    $("#btnPlay").textContent = "⏸";
+    $("#plSub").textContent = (ep.scholar || "علماء الأزهر") + " · جارٍ تحضير الصوت…";
+    $("#tCur").textContent = "0:00";
+    $("#tDur").textContent = ep.dur || "—";
+    $("#plFill").style.width = "0%";
+
     /* 1) يوجد ملف صوتي محلي → تشغيله مباشرة */
     const src = await resolveSrc(ep);
     if (src) {
@@ -389,7 +398,12 @@
 
     /* 2) لا يوجد ملف محلي → صوت مباشر من التسجيل (بدون إعلانات) */
     if (ep.yt) {
-      const remote = await resolveRemoteAudio(ep.yt);
+      let remote = await resolveRemoteAudio(ep.yt);
+      /* الخوادم تتذبذب — نعيد المحاولة مرة قصيرة قبل الرجوع لمشغّل يوتيوب */
+      if (!remote) {
+        await new Promise((r) => setTimeout(r, 2500));
+        remote = await resolveRemoteAudio(ep.yt);
+      }
       if (remote) {
         state.mode = "audio";
         state.remote = true;
@@ -419,6 +433,7 @@
 
     /* 3) لا يوجد صوت مباشر → مشغّل يوتيوب (قد يظهر إعلان) */
     if (!ep.yt) {
+      $("#plSub").textContent = ep.scholar || "علماء الأزهر";
       toast("لم يُضف ملف صوتي للحلقة <b>«" + ep.title + "»</b> بعد.<br>ارفق الملف من جهازك 📎.<a href='" + ytUrl + "' target='_blank' rel='noopener'>فتح المصدر ⟩</a>");
       return;
     }
