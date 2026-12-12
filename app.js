@@ -12,6 +12,7 @@
 
   /* ================= state ================= */
   const state = { key: "all", q: "", list: EP.slice(), current: null, speedIdx: 0, mode: "audio", remote: false };
+  let remoteRetries = 0; /* عدد محاولات إعادة جلب الصوت المباشر التلقائية */
   const SPEEDS = [1, 1.25, 1.5, 0.75];
   const PAGE = 30;          /* عدد البطاقات في كل دفعة */
   let shown = PAGE;         /* البطاقات المعروضة حالياً */
@@ -34,6 +35,25 @@
       setTimeout(() => (toastEl.hidden = true), 400);
     }, 6000);
   }
+
+  /* حالة فشل جلب الصوت المباشر: لا نشغّل يوتيوب تلقائياً (الإعلانات)
+     — نعرض خياراً يدوياً صريحاً فقط عبر #plYT أو رابط التنبيه */
+  function markFailed(ep) {
+    state.mode = "failed";
+    $("#plSub").textContent = (ep.scholar || "علماء الأزهر") + " · تعذّر جلب الصوت — اضغط ▶ للمحاولة";
+    $("#btnPlay").textContent = "▶";
+    player.classList.remove("on");
+    $("#plYT").hidden = false;
+  }
+  function hideOptYT() { $("#plYT").hidden = true; }
+  document.addEventListener("click", (ev) => {
+    const t = ev.target;
+    if (!t) return;
+    if (t.id === "plYT" || t.id === "optYT") {
+      ev.preventDefault();
+      if (state.current && state.current.yt) ytFallback(state.current);
+    }
+  });
 
   /* ================= IndexedDB (حفظ ملفات الصوت محلياً) ================= */
   function idb() {
@@ -365,6 +385,7 @@
     function showPlayer() {
       player.hidden = false;
       player.classList.add("on");
+      hideOptYT();
       $("#plTitle").textContent = "EP " + String(ep.no).padStart(3, "0") + " · " + ep.title;
       $("#plSub").textContent = ep.scholar || "علماء الأزهر";
       $("#plSrc").href = ytUrl;
@@ -390,6 +411,7 @@
       au.src = src.url;
       au.playbackRate = SPEEDS[state.speedIdx];
       au.play().catch(() => {});
+      remoteRetries = 0;
       showPlayer();
       $("#tDur").textContent = ep.dur;
       $("#btnPlay").textContent = "⏸";
@@ -418,6 +440,7 @@
         $("#tCur").textContent = "0:00";
         try {
           await au.play();
+          remoteRetries = 0;
           $("#btnPlay").textContent = "⏸";
           toast("يتم تشغيل <b>التسجيل الأصلي كصوت</b> — بدون إعلانات ✓");
           return;
@@ -431,14 +454,15 @@
       }
     }
 
-    /* 3) لا يوجد صوت مباشر → مشغّل يوتيوب (قد يظهر إعلان) */
+    /* 3) تعذّر جلب الصوت المباشر → لا نشغّل يوتيوب تلقائياً (الإعلانات)
+          نعرض خياراً يدوياً صريحاً فقط */
     if (!ep.yt) {
       $("#plSub").textContent = ep.scholar || "علماء الأزهر";
       toast("لم يُضف ملف صوتي للحلقة <b>«" + ep.title + "»</b> بعد.<br>ارفق الملف من جهازك 📎.<a href='" + ytUrl + "' target='_blank' rel='noopener'>فتح المصدر ⟩</a>");
       return;
     }
-    ytFallback(ep);
-    toast("جارٍ تشغيل <b>التسجيل الأصلي</b> للحلقة (قد يسبق الإعلان الصوتي).");
+    markFailed(ep);
+    toast("تعذّر جلب الصوت المباشر الآن (خوادم متذبذبة).<br>اضغط <b>▶</b> لإعادة المحاولة — أو <a href='#' id='optYT'>شغّل عبر يوتيوب ⚠ إعلانات</a>");
   }
 
   function step(dir) {
@@ -475,6 +499,7 @@
   /* ================= أدوات التحكم ================= */
   $("#btnPlay").addEventListener("click", () => {
     if (!state.current) { if (state.list[0]) play(state.list[0].id); return; }
+    if (state.mode === "failed") { play(state.current.id); return; } /* إعادة محاولة الجلب المباشر */
     if (state.mode === "yt") {
       if (!ytPlayer || !ytPlayer.getPlayerState) return;
       const S = window.YT && window.YT.PlayerState;
@@ -513,11 +538,18 @@
   au.addEventListener("error", () => {
     if (state.mode !== "audio" || !state.current || !au.getAttribute("src")) return;
     const ep = state.current;
-    /* فشل الصوت المباشر (رابط منتهي أو محجوب) → نجرب مشغّل يوتيوب */
+    /* فشل الصوت المباشر (رابط منتهي أو محجوب) → إعادة محاولة تلقائية واحدة
+       ثم خيار يدوي — لا نشغّل يوتيوب تلقائياً حتى لا تُسمع الإعلانات */
     if (state.remote && ep.yt) {
       state.remote = false;
-      toast("تعذّر جلب الصوت المباشر — سيتم التشغيل عبر يوتيوب.");
-      ytFallback(ep);
+      if (remoteRetries < 1) {
+        remoteRetries++;
+        play(ep.id);
+        return;
+      }
+      remoteRetries = 0;
+      markFailed(ep);
+      toast("تعذّر جلب الصوت المباشر — اضغط <b>▶</b> للمحاولة مرة أخرى، أو <a href='#' id='optYT'>شغّل عبر يوتيوب ⚠ إعلانات</a>");
       return;
     }
     const yt = ep.yt ? "https://www.youtube.com/watch?v=" + ep.yt : PL.playlist;
